@@ -1,42 +1,128 @@
 # Rencana Analisis Machine Learning
 
 Repository: `biharjunay/ai-training`
+Branch pengerjaan: `analysis/ml-notebook-improvements`
 
 ## Tujuan
-Menyusun dua notebook yang terpisah dan dapat direproduksi: klasifikasi hasil pertandingan dan clustering hero/tim. Penjelasan konsep, alasan pemilihan model/K, visualisasi, serta keterbatasan ditulis langsung dalam Markdown notebook.
 
-## Notebook 1 — `main.ipynb` (Classification)
-- Target: sisi pemenang Blue/Red dari `win_team`.
-- Fitur: identitas tim, hero pick, hero ban.
-- Mencegah leakage dengan mengecualikan `win`, `win_team`, `mvp`, `time(minutes)`, `date`, dan `game`.
-- EDA: distribusi target, tim, hero pick, missing values, korelasi numerik, duplikasi.
-- Preprocessing: normalisasi kategori, imputasi, One-Hot Encoding, scaling untuk KNN; semua berada di Pipeline.
-- Kandidat: Dummy, Logistic Regression, KNN, Decision Tree, Random Forest, Extra Trees, SVM.
-- KNN: uji K ganjil dengan cross-validation, visualisasi metrik terhadap K, dan decision boundary K=1/3/5/7 pada proyeksi PCA 2D.
-- Perbandingan model: outer stratified CV; KNN menggunakan inner GridSearchCV agar tuning terpisah dari estimasi outer fold.
-- Evaluasi final: holdout test satu kali, confusion matrix, ROC, precision-recall, baseline, permutation importance.
-- Metrik: Accuracy, Balanced Accuracy, Precision, Recall, F1, ROC-AUC, dan variasi antar-fold.
+Menyempurnakan dua notebook yang dapat direproduksi dan dapat dipertanggungjawabkan secara akademik:
 
-## Notebook 2 — `clustering.ipynb` (Clustering)
-- Algoritma clustering: K-Means.
-- Dataset: `Heroes.csv` dan `Team.csv`, dianalisis terpisah.
-- Scaling: StandardScaler.
-- Pemilihan K: Elbow/Inertia, Silhouette, Davies-Bouldin, Calinski-Harabasz.
-- Interpretasi: PCA untuk beberapa nilai K, ukuran cluster, profil cluster, heatmap z-score dan nilai asli, heatmap tingkat entitas.
-- Diagnostik: Isolation Forest hanya untuk outlier; dendrogram Ward hanya visualisasi eksploratif, bukan algoritma clustering kedua.
-- Output: assignment CSV dan tabel evaluasi K.
+- `main.ipynb`: classification hasil pertandingan Mobile Legends.
+- `clustering.ipynb`: clustering hero dan tim.
+
+Sasaran eksperimen classification adalah accuracy minimal 70%. Angka ini merupakan target, bukan jaminan. Keberhasilan hanya boleh dinyatakan berdasarkan validasi yang tidak mengalami data leakage.
+
+## Status fase
+
+| Fase | Status | Artefak |
+|---|---|---|
+| 1. Audit dataset dan notebook | Selesai (audit awal dari source dan output tersimpan) | `DATASET_AUDIT.md` |
+| 2. Feature engineering dan preprocessing | Belum dimulai | `main.ipynb` |
+| 3. Classification optimization | Baseline tersedia; optimasi lanjutan belum dimulai | `main.ipynb` |
+| 4. Clustering optimization | Baseline tersedia; review pemilihan K belum diterapkan | `clustering.ipynb` |
+| 5. Dokumentasi akademik dan visualisasi | Sebagian sudah ada; akan dilengkapi dengan hasil aktual | Kedua notebook + Markdown |
+| 6. Final validation dan QA | Belum dimulai | Kedua notebook |
+
+## Fase 1 — Audit dataset dan notebook
+
+Audit awal menemukan:
+
+- Classification: 442 pertandingan, 28 kolom; target 213 Red menang dan 229 Blue menang.
+- Pemeriksaan notebook yang tersimpan melaporkan 0 baris duplikat dan tidak menunjukkan missing values.
+- `win` konsisten dengan `win_team` pada pemeriksaan tersimpan.
+- Fitur pra-pertandingan yang digunakan adalah identitas tim, pick, dan ban.
+- `win`, `win_team`, `mvp`, dan `time(minutes)` harus dikeluarkan dari fitur; `date` dan `game` saat ini juga tidak digunakan sebagai fitur.
+- Classification baseline: outer-CV accuracy terbaik 55,53% (SVM RBF); holdout accuracy 59,55%, ROC-AUC 0,6011.
+- SVM menunjukkan indikasi overfitting (outer-CV train accuracy 99,79% vs validation accuracy 55,53%).
+- Hero clustering menganalisis 89 hero aktif; K=10 menghasilkan cluster terkecil berisi 2 hero sehingga harus dibandingkan ulang dengan K=4/5.
+- Team clustering menganalisis 22 tim; K=4 menghasilkan cluster berukuran 5, 7, 5, 5 dan menjadi kandidat awal yang wajar.
+
+Detail temuan, angka, interpretasi, dan keterbatasan ada di [DATASET_AUDIT.md](DATASET_AUDIT.md).
+
+**Peringatan reproduksibilitas:** angka audit diambil dari output yang sudah tersimpan pada notebook. Audit belum menjalankan ulang CSV dan notebook dari clean kernel, dan belum memiliki hasil time-based validation.
+
+## Fase 2 — Feature engineering dan preprocessing
+
+### Classification
+
+Bandingkan tiga kelompok fitur:
+1. Team-only.
+2. Draft-only.
+3. Team + draft.
+
+Eksperimen fitur:
+- One-hot encoding untuk baseline.
+- Representasi pick/ban sebagai himpunan hero agar model tidak terlalu bergantung pada urutan slot.
+- Jumlah pick dan ban serta fitur komposisi draft yang valid.
+- Historical hero/team win rate hanya jika tanggal/urutan data valid; statistik historis wajib dihitung dari pertandingan sebelumnya dan dibangun di dalam setiap training fold.
+
+Semua imputasi, encoding, scaling, dan pemilihan fitur harus dipelajari hanya dari data training dalam pipeline/fold terkait.
+
+### Clustering
+
+Periksa distribusi dan skala fitur hero/tim. StandardScaler tetap menjadi baseline; transformasi tambahan hanya dilakukan bila distribusi fitur mendukung dan alasannya dijelaskan.
+
+## Fase 3 — Classification optimization
+
+Model kandidat:
+- DummyClassifier.
+- Logistic Regression.
+- KNN (wajib sebagai materi supervised learning).
+- Decision Tree.
+- Random Forest.
+- Extra Trees.
+- SVM.
+- Model boosting tambahan hanya jika dependency dan ukuran data mendukung.
+
+Strategi:
+1. Pertahankan test set sebagai evaluasi akhir, bukan untuk tuning.
+2. Gunakan Stratified CV pada training set untuk estimasi stabilitas.
+3. Tambahkan time-based validation bila tanggal dapat diurutkan dan data cukup mendukung.
+4. Bandingkan ablation fitur sebelum tuning mendalam.
+5. Tuning hyperparameter melalui inner CV atau pipeline CV yang terpisah.
+6. Laporkan accuracy sebagai target tugas, serta balanced accuracy, precision, recall, F1, ROC-AUC, dan variasi antar-fold.
+7. Analisis confusion matrix, calibration/threshold jika relevan, dan error cases.
+8. Jangan memaksakan 70% dengan leakage, memilih test set berulang kali, atau menghapus observasi yang tidak disukai.
+
+## Fase 4 — Clustering optimization
+
+Algoritma utama tetap K-Means. KNN bukan algoritma clustering.
+
+- Hero: bandingkan K=4, K=5, dan K=10; gunakan Elbow, Silhouette, Davies-Bouldin, Calinski-Harabasz, ukuran cluster, silhouette plot, dan interpretasi profil.
+- Tim: bandingkan K=3, K=4, dan K=5; perhatikan cluster singleton/kecil.
+- Tambahkan visualisasi PCA dan heatmap profil.
+- Outlier detector hanya menandai observasi untuk pemeriksaan; jangan otomatis menghapusnya.
+- Jelaskan bahwa nomor cluster tidak memiliki makna peringkat.
+
+## Fase 5 — Dokumentasi akademik dan visualisasi
+
+Setiap bagian notebook perlu menjelaskan:
+- Tujuan dan teori.
+- Cara kerja algoritma.
+- Alasan pemilihan model/parameter.
+- Preprocessing dan pencegahan leakage.
+- Cara membaca grafik.
+- Hasil aktual dan interpretasinya.
+- Kelebihan, kekurangan, dan keterbatasan.
+
+Angka pada dokumentasi harus berasal dari eksekusi notebook yang terbaru. Jangan menuliskan hasil yang belum dijalankan sebagai hasil aktual.
+
+## Fase 6 — Final validation dan QA
+
+- Jalankan kedua notebook dari clean kernel secara berurutan.
+- Pastikan tidak ada variabel tersembunyi dari eksekusi sebelumnya.
+- Pastikan preprocessing dan feature engineering tidak melihat validation/test fold.
+- Pastikan pemilihan model tidak menggunakan test set.
+- Pastikan grafik, tabel, dan kesimpulan cocok.
+- Pastikan CSV output berhasil dibuat dan kolomnya benar.
+- Catat versi dependency, random seed, split, dan konfigurasi eksperimen.
 
 ## Prinsip validitas
-1. Jangan memasukkan informasi hasil pertandingan ke fitur prediksi.
-2. Jangan memilih model berdasarkan test set.
-3. Jangan menyamakan KNN dengan K-Means: KNN adalah supervised (K tetangga), K-Means adalah unsupervised (K cluster).
-4. Jangan mengarang nilai akurasi atau nilai K sebelum notebook dijalankan.
-5. Accuracy rendah harus dianalisis melalui baseline, cross-validation, ukuran data, kualitas fitur, dan variasi hasil; bukan ditutupi dengan manipulasi test set.
-6. Visualisasi PCA 2D dan decision boundary adalah proyeksi untuk interpretasi, bukan pengganti evaluasi pada fitur penuh.
 
-## Batasan yang harus dilaporkan
-- Dataset pertandingan relatif kecil; estimasi performa dapat memiliki variasi besar.
-- Draft hero dan identitas tim mungkin belum cukup menjelaskan hasil pertandingan.
-- Random stratified split tidak otomatis mengukur generalisasi ke musim/periode masa depan.
-- Clustering menunjukkan kemiripan berdasarkan fitur yang tersedia, bukan peringkat kekuatan hero atau tim.
-- Notebook harus dijalankan ulang dari atas ke bawah pada environment dengan dependency yang sesuai sebelum angka aktual dimasukkan ke laporan.
+1. KNN adalah supervised classification; K-Means adalah unsupervised clustering.
+2. Target dan informasi pasca-pertandingan tidak boleh masuk ke fitur prediksi pra-pertandingan.
+3. Test set tidak boleh digunakan untuk memilih fitur, model, hyperparameter, atau threshold.
+4. Historical features harus bersifat strictly prior dan fold-safe.
+5. Stratified CV dan time-based validation menjawab pertanyaan generalisasi yang berbeda; hasilnya dilaporkan terpisah.
+6. Accuracy 70% adalah sasaran, bukan angka yang boleh direkayasa.
+7. Bila hasil validasi tetap di bawah 70%, dokumentasikan keterbatasan data dan rekomendasi penambahan data.
