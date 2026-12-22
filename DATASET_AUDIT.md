@@ -193,3 +193,41 @@ Karena itu, historical statistics sengaja ditunda sampai validasi kronologis dii
 Notebook telah diperbarui, tetapi seluruh output lama dihapus agar tidak menampilkan hasil yang berasal dari versi kode sebelumnya. Hasil ablation baru akan tersedia setelah `main.ipynb` dijalankan dari awal dengan `Match.csv` yang sesuai.
 
 Belum ada klaim bahwa fitur baru meningkatkan accuracy atau bahwa target 70% telah tercapai.
+
+
+---
+
+# Fase 3 — Classification Optimization
+
+> Status: strategi tuning nested CV dan audit tanggal telah ditambahkan ke notebook. Belum ada angka hasil baru karena notebook belum dijalankan ulang bersama `Match.csv`.
+
+## 1. Tuning hyperparameter lintas model
+
+Sebelumnya, pencarian hyperparameter mendalam terutama diterapkan pada KNN. Notebook sekarang menggunakan `GridSearchCV` di inner CV untuk seluruh kandidat:
+- Logistic Regression: regularisasi `C`.
+- KNN: jumlah tetangga, bobot tetangga, dan metrik jarak (`p=1/2`).
+- Decision Tree: kedalaman maksimum, minimum sampel daun, dan pruning melalui `ccp_alpha`.
+- Random Forest dan Extra Trees: kedalaman, ukuran minimum daun, dan jumlah fitur yang dipertimbangkan.
+- SVM RBF: `C` dan `gamma`.
+
+Outer stratified CV mengukur proses tuning pada fold yang tidak digunakan oleh inner search. Setelah kandidat dipilih berdasarkan outer-CV ROC-AUC, `GridSearchCV` ditrain ulang pada seluruh training set sebelum satu kali evaluasi holdout. Test set tidak dipakai dalam pencarian hyperparameter.
+
+Ruang pencarian sengaja dibatasi karena dataset hanya memiliki 442 baris. Ini bukan jaminan bahwa parameter terbaik global telah ditemukan.
+
+## 2. Diagnostik generalisasi
+
+Tabel perbandingan outer CV tetap melaporkan metrik validation dan kini juga menghitung selisih train accuracy terhadap validation accuracy sebagai indikator generalization gap. Gap besar perlu ditinjau sebagai indikasi overfitting, bukan sebagai metrik kualitas tunggal.
+
+## 3. Audit tanggal dan batas temporal validation
+
+Jika kolom `date` tersedia, notebook sekarang memeriksa:
+- Persentase nilai tanggal yang berhasil diparse.
+- Jumlah tanggal unik.
+- Rentang tanggal minimum–maksimum.
+- Jumlah baris dengan tanggal yang tidak dapat diparse.
+
+Audit tersebut bersifat diagnostik dan belum mengaktifkan temporal split. Format tanggal, urutan pertandingan, dan kecukupan data per periode belum diverifikasi melalui eksekusi baru. Random stratified CV dan temporal validation harus dilaporkan terpisah karena menguji skenario generalisasi yang berbeda.
+
+## 4. Status hasil
+
+Semua output notebook dibersihkan setelah perubahan kode agar angka dari versi sebelumnya tidak disalahartikan sebagai hasil tuning baru. Belum ada klaim bahwa model mencapai accuracy 70%, bahwa tuning meningkatkan performa, atau bahwa temporal validation telah berhasil.
