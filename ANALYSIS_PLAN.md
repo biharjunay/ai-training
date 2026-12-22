@@ -17,7 +17,7 @@ Sasaran eksperimen classification adalah accuracy minimal 70%. Angka ini merupak
 | Fase | Status | Artefak |
 |---|---|---|
 | 1. Audit dataset dan notebook | Selesai (audit awal dari source dan output tersimpan) | `DATASET_AUDIT.md` |
-| 2. Feature engineering dan preprocessing | Belum dimulai | `main.ipynb` |
+| 2. Feature engineering dan preprocessing | Implementasi awal selesai; perlu eksekusi dan evaluasi | `main.ipynb`, `DATASET_AUDIT.md` |
 | 3. Classification optimization | Baseline tersedia; optimasi lanjutan belum dimulai | `main.ipynb` |
 | 4. Clustering optimization | Baseline tersedia; review pemilihan K belum diterapkan | `clustering.ipynb` |
 | 5. Dokumentasi akademik dan visualisasi | Sebagian sudah ada; akan dilengkapi dengan hasil aktual | Kedua notebook + Markdown |
@@ -43,9 +43,11 @@ Detail temuan, angka, interpretasi, dan keterbatasan ada di [DATASET_AUDIT.md](D
 
 ## Fase 2 — Feature engineering dan preprocessing
 
+**Status implementasi:** selesai untuk representasi draft kanonis dan ablation study; belum dieksekusi ulang pada runtime data.
+
 ### Classification
 
-Bandingkan tiga kelompok fitur:
+Bandingkan tiga kelompok fitur (sudah ditambahkan ke notebook sebagai ablation study):
 1. Team-only.
 2. Draft-only.
 3. Team + draft.
@@ -57,6 +59,8 @@ Eksperimen fitur:
 - Historical hero/team win rate hanya jika tanggal/urutan data valid; statistik historis wajib dihitung dari pertandingan sebelumnya dan dibangun di dalam setiap training fold.
 
 Semua imputasi, encoding, scaling, dan pemilihan fitur harus dipelajari hanya dari data training dalam pipeline/fold terkait.
+
+Representasi pick/ban sekarang dikanonicalisasi dengan mengurutkan hero per sisi dan jenis aksi agar tidak bergantung pada urutan slot input. Ablation membandingkan Team-only, Draft-only, dan Team + Draft dengan Logistic Regression, KNN baseline, dan SVM RBF. Hasil aktual belum tersedia sampai notebook dijalankan ulang. Historical statistics ditunda sampai tanggal dan urutan pertandingan tervalidasi.
 
 ### Clustering
 
