@@ -146,3 +146,50 @@ Isolation Forest digunakan sebagai penanda observasi yang tidak biasa, bukan unt
 - [ ] Mengoptimalkan dan mengevaluasi classification.
 - [ ] Meninjau ulang pemilihan K hero dan tim.
 - [ ] Menjalankan ulang kedua notebook dari clean kernel.
+
+
+---
+
+# Fase 2 — Feature Engineering dan Preprocessing
+
+> Status: implementasi awal ditambahkan ke `main.ipynb`; hasil numerik belum tersedia karena notebook belum dieksekusi ulang pada runtime yang memiliki file CSV sumber.
+
+## 1. Perubahan yang diterapkan
+
+### 1.1 Draft features dibuat tidak bergantung pada urutan slot
+
+Sebelumnya, `pick_blue_1` dan `pick_blue_2` diperlakukan sebagai kategori berbeda berdasarkan posisi kolom. Jika angka slot hanya urutan pencatatan dan bukan urutan pick strategis yang bermakna, representasi itu dapat membuat model mempelajari perbedaan yang tidak relevan.
+
+Implementasi baru:
+- Menormalisasi nama hero dan alias.
+- Mengurutkan lima pick untuk masing-masing sisi secara alfabetis per pertandingan.
+- Mengurutkan lima ban untuk masing-masing sisi dengan cara yang sama.
+- Mempertahankan identitas tim sebagai dua fitur terpisah.
+- Menghasilkan tiga kelompok fitur: `Team-only`, `Draft-only`, dan `Team + Draft`.
+
+Urutan alfabetis di sini bukan asumsi urutan draft dalam permainan; ini cara kanonis untuk merepresentasikan kumpulan hero. Dengan demikian, pertukaran slot input tidak mengubah representasi fitur.
+
+### 1.2 Ablation study
+
+Notebook sekarang membandingkan tiga kelompok fitur menggunakan:
+- Logistic Regression.
+- KNN dengan baseline K=25.
+- SVM RBF.
+
+Setiap eksperimen menggunakan stratified cross-validation pada training set dan melaporkan mean serta standard deviation accuracy, balanced accuracy, F1, dan ROC-AUC. Ablation ini mengukur kontribusi relatif kelompok fitur. KNN K=25 di sini adalah konfigurasi pembanding awal dari eksperimen sebelumnya, bukan klaim bahwa K=25 sudah optimal.
+
+### 1.3 Pipeline preprocessing
+
+Fungsi preprocessing kini menerima daftar fitur secara eksplisit. Imputasi, One-Hot Encoding, dan scaling tetap berada di dalam Pipeline sehingga setiap fold hanya mempelajari transformasi dari bagian training fold.
+
+## 2. Mengapa historical statistics belum ditambahkan
+
+Historical hero/team win rate dapat membantu prediksi, tetapi hanya jika tanggal pertandingan valid dan urutannya dapat dipercaya. Fitur historis harus menggunakan pertandingan yang benar-benar terjadi sebelum baris target. Selain itu, perhitungan perlu dilakukan secara fold-safe. Menghitung win rate dari keseluruhan dataset sebelum split akan membocorkan informasi target.
+
+Karena itu, historical statistics sengaja ditunda sampai validasi kronologis diimplementasikan dan diuji.
+
+## 3. Status hasil
+
+Notebook telah diperbarui, tetapi seluruh output lama dihapus agar tidak menampilkan hasil yang berasal dari versi kode sebelumnya. Hasil ablation baru akan tersedia setelah `main.ipynb` dijalankan dari awal dengan `Match.csv` yang sesuai.
+
+Belum ada klaim bahwa fitur baru meningkatkan accuracy atau bahwa target 70% telah tercapai.
