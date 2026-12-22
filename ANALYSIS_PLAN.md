@@ -18,7 +18,7 @@ Sasaran eksperimen classification adalah accuracy minimal 70%. Angka ini merupak
 |---|---|---|
 | 1. Audit dataset dan notebook | Selesai (audit awal dari source dan output tersimpan) | `DATASET_AUDIT.md` |
 | 2. Feature engineering dan preprocessing | Implementasi awal selesai; perlu eksekusi dan evaluasi | `main.ipynb`, `DATASET_AUDIT.md` |
-| 3. Classification optimization | Baseline tersedia; optimasi lanjutan belum dimulai | `main.ipynb` |
+| 3. Classification optimization | Implementasi nested tuning dan audit tanggal ditambahkan; menunggu eksekusi | `main.ipynb`, `DATASET_AUDIT.md` |
 | 4. Clustering optimization | Baseline tersedia; review pemilihan K belum diterapkan | `clustering.ipynb` |
 | 5. Dokumentasi akademik dan visualisasi | Sebagian sudah ada; akan dilengkapi dengan hasil aktual | Kedua notebook + Markdown |
 | 6. Final validation dan QA | Belum dimulai | Kedua notebook |
@@ -130,3 +130,14 @@ Angka pada dokumentasi harus berasal dari eksekusi notebook yang terbaru. Jangan
 5. Stratified CV dan time-based validation menjawab pertanyaan generalisasi yang berbeda; hasilnya dilaporkan terpisah.
 6. Accuracy 70% adalah sasaran, bukan angka yang boleh direkayasa.
 7. Bila hasil validasi tetap di bawah 70%, dokumentasikan keterbatasan data dan rekomendasi penambahan data.
+
+
+## Update implementasi Fase 3
+
+- Logistic Regression, KNN, Decision Tree, Random Forest, Extra Trees, dan SVM RBF kini dituning melalui `GridSearchCV` pada inner folds.
+- Outer stratified CV digunakan untuk estimasi proses pemilihan hyperparameter.
+- Ruang pencarian dibatasi agar sebanding dengan dataset kecil.
+- Generalization gap ditambahkan ke tabel perbandingan.
+- Audit tanggal menampilkan parse success, jumlah tanggal unik, dan rentang tanggal; temporal split masih menunggu verifikasi.
+- Output lama notebook dihapus agar tidak tercampur dengan hasil kode baru.
+- Belum ada angka performa Fase 3 dan belum ada klaim target accuracy 70% tercapai.
