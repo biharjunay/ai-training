@@ -231,3 +231,22 @@ Audit tersebut bersifat diagnostik dan belum mengaktifkan temporal split. Format
 ## 4. Status hasil
 
 Semua output notebook dibersihkan setelah perubahan kode agar angka dari versi sebelumnya tidak disalahartikan sebagai hasil tuning baru. Belum ada klaim bahwa model mencapai accuracy 70%, bahwa tuning meningkatkan performa, atau bahwa temporal validation telah berhasil.
+
+
+---
+
+# Perbaikan waktu eksekusi klasifikasi
+
+Setelah laporan notebook tampak terus loading, beban komputasi ditinjau. Versi sebelumnya menjalankan ablation 9 kombinasi × 5 folds, K sweep hingga 16 kandidat × 5 folds, serta nested CV 6 model dengan 5 outer × 4 inner folds. Grid pencarian juga mencakup banyak konfigurasi pohon dan SVM.
+
+Untuk mengurangi waktu eksekusi tanpa menghilangkan struktur evaluasi:
+- Outer CV dikurangi menjadi 3 folds dan inner CV menjadi 3 folds.
+- KNN search diringkas menjadi K = 5, 15, 25 dengan distance weights dan Euclidean distance.
+- Eksperimen K terpisah menggunakan lima nilai: 5, 10, 15, 20, 25.
+- Ruang pencarian Logistic Regression, Decision Tree, Random Forest, Extra Trees, dan SVM dipersempit.
+- Jumlah pohon Random Forest dan Extra Trees dikurangi dari 300 menjadi 100.
+- Ablation dan nested CV menggunakan `n_jobs=1` agar tidak memicu oversubscription proses pada lingkungan notebook.
+- Progress print ditambahkan pada ablation, K sweep, dan setiap model nested CV.
+- Permutation importance dikurangi menjadi 5 pengulangan.
+
+Trade-off: 3×3 folds lebih cepat tetapi estimasi CV lebih kasar daripada 5×4. Ruang pencarian ringkas juga tidak menjamin parameter optimum global. Perubahan ini ditujukan agar notebook selesai dijalankan dan hasilnya dapat diperiksa secara iteratif.
